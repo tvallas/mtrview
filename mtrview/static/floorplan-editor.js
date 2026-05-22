@@ -207,9 +207,11 @@ function renderAreaList() {
     ...config.areas.map((area) => {
       const item = document.createElement("li");
       item.classList.toggle("active", area.id === selectedId);
-      item.innerHTML = `<strong></strong><span></span>`;
-      item.querySelector("strong").textContent = area.name || area.id;
-      item.querySelector("span").textContent = `${editorSensorLabel(area)} · ${area.profile}`;
+      const name = document.createElement("strong");
+      name.textContent = area.name || area.id;
+      const detail = document.createElement("span");
+      detail.textContent = `${editorSensorLabel(area)} · ${area.profile}`;
+      item.append(name, detail);
       item.addEventListener("click", () => selectArea(area.id));
       return item;
     }),

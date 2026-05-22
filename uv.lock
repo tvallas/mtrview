@@ -373,7 +373,7 @@ wheels = [
 
 [[package]]
 name = "mtrview"
-version = "0.4.4"
+version = "0.6.1"
 source = { editable = "." }
 dependencies = [
     { name = "jinja2" },

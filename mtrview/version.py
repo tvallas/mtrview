@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 import tomllib
@@ -9,6 +10,7 @@ from importlib import metadata
 from pathlib import Path
 from time import monotonic, time
 from typing import Any
+from urllib.parse import urlsplit
 
 DEFAULT_UPDATE_CHECK_URL = "https://api.github.com/repos/tvallas/mtrview/releases/latest"
 
@@ -60,6 +62,15 @@ class VersionChecker:
         return self._cached
 
     def _fetch(self) -> VersionCheckResult:
+        if not _is_public_https_url(self.url):
+            return VersionCheckResult(
+                current_version=self.current_version,
+                latest_version=None,
+                update_available=None,
+                checked_at=time(),
+                error="update check URL must be public HTTPS",
+            )
+
         try:
             request = urllib.request.Request(
                 self.url,
@@ -80,7 +91,8 @@ class VersionChecker:
             )
 
         latest_version = _version_from_payload(payload)
-        release_url = payload.get("html_url") if isinstance(payload, dict) else None
+        raw_release_url = payload.get("html_url") if isinstance(payload, dict) else None
+        release_url = raw_release_url if _is_public_https_url(raw_release_url) else None
         update_available = (
             _version_key(latest_version) > _version_key(self.current_version)
             if latest_version
@@ -121,3 +133,21 @@ def _version_key(version: str | None) -> tuple[int, ...]:
     if not version:
         return ()
     return tuple(int(part) for part in re.findall(r"\d+", version))
+
+
+def _is_public_https_url(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    parsed = urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        return False
+
+    hostname = parsed.hostname.rstrip(".").lower()
+    if hostname == "localhost" or hostname.endswith(".localhost"):
+        return False
+
+    try:
+        address = ipaddress.ip_address(hostname)
+    except ValueError:
+        return "." in hostname
+    return address.is_global
