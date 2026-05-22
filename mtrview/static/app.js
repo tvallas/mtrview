@@ -98,19 +98,17 @@ function batteryVoltage(reading) {
 function batteryIcon(reading) {
   const label = batteryLabel(reading);
   const level = batteryLevel(reading);
-  const bars = [1, 2, 3, 4, 5]
-    .map((bar) => `<span class="${bar <= level ? "filled" : ""}"></span>`)
-    .join("");
-  return `
-    <span
-      class="battery-icon ${escapeHtml(batteryBadgeClass(reading))}"
-      title="Battery ${escapeHtml(label)}"
-      aria-label="Battery ${escapeHtml(label)}"
-      role="img"
-    >
-      ${bars}
-    </span>
-  `;
+  return element(
+    "span",
+    {
+      className: `battery-icon ${batteryBadgeClass(reading)}`,
+      title: `Battery ${label}`,
+      attrs: { "aria-label": `Battery ${label}`, role: "img" },
+    },
+    [1, 2, 3, 4, 5].map((bar) =>
+      element("span", { className: bar <= level ? "filled" : "" }),
+    ),
+  );
 }
 
 function ageLabel(seconds) {
@@ -125,9 +123,13 @@ function ageLabel(seconds) {
 
 function ageSpan(reading) {
   if (reading.age_seconds === null || reading.age_seconds === undefined) {
-    return '<span class="relative-age">unknown age</span>';
+    return element("span", { className: "relative-age", text: "unknown age" });
   }
-  return `<span class="relative-age" data-age-seconds="${reading.age_seconds}">${ageLabel(reading.age_seconds)}</span>`;
+  return element("span", {
+    className: "relative-age",
+    text: ageLabel(reading.age_seconds),
+    dataset: { ageSeconds: reading.age_seconds },
+  });
 }
 
 function fmtValue(value) {
@@ -142,26 +144,53 @@ function escapeHtml(value) {
   });
 }
 
+function element(tagName, options = {}, children = []) {
+  const node = document.createElement(tagName);
+  if (options.className) node.className = options.className;
+  if (options.text !== undefined) node.textContent = options.text;
+  if (options.title !== undefined) node.title = options.title;
+  Object.entries(options.attrs || {}).forEach(([name, value]) => {
+    node.setAttribute(name, value);
+  });
+  Object.entries(options.dataset || {}).forEach(([name, value]) => {
+    node.dataset[name] = value;
+  });
+  node.append(...children);
+  return node;
+}
+
 function card(reading) {
   const status = readingStatus(reading);
   const badgeClass = reading.problem ? "problem" : "online";
-  return `
-    <article class="sensor-card ${reading.problem ? "problem" : ""}">
-      <div class="card-head">
-        <div>
-          <div class="name">${escapeHtml(reading.display_name)}</div>
-          <div class="meta">${escapeHtml(reading.zone)} · ${escapeHtml(reading.receiver)} / ${escapeHtml(reading.transmitter_id)}</div>
-        </div>
-        <span class="badge ${escapeHtml(badgeClass || status)}">${escapeHtml(reading.status_label)}</span>
-      </div>
-      <div class="value">${escapeHtml(fmtValue(reading.value))} <span class="unit">${escapeHtml(reading.unit)}</span></div>
-      <div class="meta">${escapeHtml(reading.quantity)}${reading.description ? ` · ${escapeHtml(reading.description)}` : ""}</div>
-      <div class="card-foot">
-        ${batteryIcon(reading)}
-        <span class="timestamp">updated ${ageSpan(reading)} · ${escapeHtml(reading.measured_at || "no timestamp")}</span>
-      </div>
-    </article>
-  `;
+  const value = element("div", { className: "value", text: fmtValue(reading.value) });
+  value.append(" ", element("span", { className: "unit", text: reading.unit }));
+  const timestamp = element("span", { className: "timestamp" }, [
+    document.createTextNode("updated "),
+    ageSpan(reading),
+    document.createTextNode(` · ${reading.measured_at || "no timestamp"}`),
+  ]);
+  return element(
+    "article",
+    { className: `sensor-card ${reading.problem ? "problem" : ""}` },
+    [
+      element("div", { className: "card-head" }, [
+        element("div", {}, [
+          element("div", { className: "name", text: reading.display_name }),
+          element("div", {
+            className: "meta",
+            text: `${reading.zone} · ${reading.receiver} / ${reading.transmitter_id}`,
+          }),
+        ]),
+        element("span", { className: `badge ${badgeClass || status}`, text: reading.status_label }),
+      ]),
+      value,
+      element("div", {
+        className: "meta",
+        text: `${reading.quantity}${reading.description ? ` · ${reading.description}` : ""}`,
+      }),
+      element("div", { className: "card-foot" }, [batteryIcon(reading), timestamp]),
+    ],
+  );
 }
 
 function sensorLabel(reading) {
@@ -180,12 +209,9 @@ function readingKey(reading) {
 
 function fillSelect(select, values, allLabel) {
   const previous = select.value;
-  select.innerHTML = `<option value="all">${allLabel}</option>`;
+  select.replaceChildren(element("option", { text: allLabel, attrs: { value: "all" } }));
   values.forEach((value) => {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = value;
-    select.appendChild(option);
+    select.appendChild(element("option", { text: value, attrs: { value } }));
   });
   select.value = values.includes(previous) ? previous : "all";
 }
@@ -274,7 +300,7 @@ function render() {
   const readings = filteredReadings();
   const priority = readings.filter((reading) => reading.problem).slice(0, 12);
   els.prioritySection.classList.toggle("hidden", priority.length === 0);
-  els.priorityCards.innerHTML = priority.map(card).join("");
+  els.priorityCards.replaceChildren(...priority.map(card));
 
   renderGroups(readings);
   renderTable(readings);
@@ -298,21 +324,27 @@ function mqttStatusLabel(message) {
 
 function renderGroups(readings) {
   if (!readings.length) {
-    els.sensorGroups.innerHTML = '<p class="empty">No sensors match the current filters.</p>';
+    els.sensorGroups.replaceChildren(
+      element("p", { className: "empty", text: "No sensors match the current filters." }),
+    );
     return;
   }
   const byZone = groupBy(readings, (reading) => reading.zone);
-  els.sensorGroups.innerHTML = [...byZone.entries()]
-    .map(([zone, zoneReadings]) => {
+  els.sensorGroups.replaceChildren(
+    ...[...byZone.entries()].map(([zone, zoneReadings]) => {
       const byLocation = groupBy(zoneReadings, (reading) => reading.location);
-      const locations = [...byLocation.entries()]
-        .map(([location, locationReadings]) => {
-          return `<div class="location-group"><h3 class="location-title">${escapeHtml(location)}</h3><div class="card-grid">${locationReadings.map(card).join("")}</div></div>`;
-        })
-        .join("");
-      return `<div class="zone-group"><h2>${escapeHtml(zone)}</h2>${locations}</div>`;
-    })
-    .join("");
+      const locations = [...byLocation.entries()].map(([location, locationReadings]) => {
+        return element("div", { className: "location-group" }, [
+          element("h3", { className: "location-title", text: location }),
+          element("div", { className: "card-grid" }, locationReadings.map(card)),
+        ]);
+      });
+      return element("div", { className: "zone-group" }, [
+        element("h2", { text: zone }),
+        ...locations,
+      ]);
+    }),
+  );
 }
 
 function groupBy(items, keyFn) {
@@ -326,29 +358,34 @@ function groupBy(items, keyFn) {
 }
 
 function renderTable(readings) {
-  els.sensorTable.innerHTML = readings
-    .map((reading) => {
+  els.sensorTable.replaceChildren(
+    ...readings.map((reading) => {
       const selected = state.selectedReadingKey === readingKey(reading);
-      return `
-        <tr
-          class="${reading.problem ? "problem" : ""}${selected ? " selected" : ""}"
-          data-receiver="${escapeHtml(reading.receiver)}"
-          data-transmitter="${escapeHtml(reading.transmitter_id)}"
-          tabindex="0"
-          role="button"
-          aria-label="Open ${escapeHtml(sensorLabel(reading))} details"
-        >
-          <td class="sensor-cell">${escapeHtml(sensorLabel(reading))}</td>
-          <td class="value-cell">${escapeHtml(fmtValue(reading.value))} <span>${escapeHtml(reading.unit)}</span></td>
-          <td>${ageSpan(reading)}</td>
-          <td class="battery-cell">${batteryIcon(reading)}</td>
-          <td class="optional-column">${escapeHtml(reading.zone)}</td>
-          <td class="optional-column">${escapeHtml(reading.receiver)}</td>
-          <td class="optional-column">${escapeHtml(reading.transmitter_id)}</td>
-        </tr>
-      `;
-    })
-    .join("");
+      const valueCell = element("td", { className: "value-cell", text: fmtValue(reading.value) });
+      valueCell.append(" ", element("span", { text: reading.unit }));
+      return element(
+        "tr",
+        {
+          className: `${reading.problem ? "problem" : ""}${selected ? " selected" : ""}`,
+          dataset: { receiver: reading.receiver, transmitter: reading.transmitter_id },
+          attrs: {
+            tabindex: "0",
+            role: "button",
+            "aria-label": `Open ${sensorLabel(reading)} details`,
+          },
+        },
+        [
+          element("td", { className: "sensor-cell", text: sensorLabel(reading) }),
+          valueCell,
+          element("td", {}, [ageSpan(reading)]),
+          element("td", { className: "battery-cell" }, [batteryIcon(reading)]),
+          element("td", { className: "optional-column", text: reading.zone }),
+          element("td", { className: "optional-column", text: reading.receiver }),
+          element("td", { className: "optional-column", text: reading.transmitter_id }),
+        ],
+      );
+    }),
+  );
 }
 
 function renderFloorplan(readings) {
@@ -439,32 +476,37 @@ function closeDetails() {
 
 function renderDetails(reading) {
   const badgeClass = reading.problem ? "problem" : "online";
-  els.sensorDetail.innerHTML = `
-    <div class="detail-head">
-      <div>
-        <h2 id="detailTitle">${escapeHtml(sensorLabel(reading))}</h2>
-        <p>${escapeHtml(reading.zone)} · ${escapeHtml(reading.receiver)} / ${escapeHtml(reading.transmitter_id)}</p>
-      </div>
-      <span class="badge ${escapeHtml(badgeClass)}">${escapeHtml(reading.status_label)}</span>
-    </div>
-    <div class="detail-value">${escapeHtml(fmtValue(reading.value))} <span>${escapeHtml(reading.unit)}</span></div>
-    <dl class="detail-grid">
-      ${detailRow("Location", reading.location)}
-      ${detailRow("Quantity", reading.quantity)}
-      ${detailRow("Description", reading.description || "n/a")}
-      ${detailRow("Zone", reading.zone)}
-      ${detailRow("Status", reading.status_label)}
-      ${detailRow("Status code", reading.status_code ?? "n/a")}
-      ${detailRow("Battery", batteryLabel(reading))}
-      ${detailRow("Updated", `updated ${plainAge(reading)} · ${reading.measured_at || "no timestamp"}`)}
-      ${detailRow("Receiver", reading.receiver)}
-      ${detailRow("Transmitter", reading.transmitter_id)}
-    </dl>
-  `;
+  const detailValue = element("div", { className: "detail-value", text: fmtValue(reading.value) });
+  detailValue.append(" ", element("span", { text: reading.unit }));
+  els.sensorDetail.replaceChildren(
+    element("div", { className: "detail-head" }, [
+      element("div", {}, [
+        element("h2", { text: sensorLabel(reading), attrs: { id: "detailTitle" } }),
+        element("p", { text: `${reading.zone} · ${reading.receiver} / ${reading.transmitter_id}` }),
+      ]),
+      element("span", { className: `badge ${badgeClass}`, text: reading.status_label }),
+    ]),
+    detailValue,
+    element("dl", { className: "detail-grid" }, [
+      detailRow("Location", reading.location),
+      detailRow("Quantity", reading.quantity),
+      detailRow("Description", reading.description || "n/a"),
+      detailRow("Zone", reading.zone),
+      detailRow("Status", reading.status_label),
+      detailRow("Status code", reading.status_code ?? "n/a"),
+      detailRow("Battery", batteryLabel(reading)),
+      detailRow("Updated", `updated ${plainAge(reading)} · ${reading.measured_at || "no timestamp"}`),
+      detailRow("Receiver", reading.receiver),
+      detailRow("Transmitter", reading.transmitter_id),
+    ]),
+  );
 }
 
 function detailRow(label, value) {
-  return `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
+  return element("div", {}, [
+    element("dt", { text: label }),
+    element("dd", { text: value }),
+  ]);
 }
 
 function plainAge(reading) {
@@ -529,7 +571,12 @@ function renderVersionStatus(status) {
     const label = `update${latest} available`;
     setVersionStatus("available", label);
     if (status.release_url) {
-      els.versionStatus.innerHTML = `<a href="${escapeHtml(status.release_url)}" rel="noreferrer">${escapeHtml(label)}</a>`;
+      els.versionStatus.replaceChildren(
+        element("a", {
+          text: label,
+          attrs: { href: status.release_url, rel: "noreferrer" },
+        }),
+      );
     }
     return;
   }

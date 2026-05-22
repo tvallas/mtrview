@@ -43,6 +43,29 @@ def test_version_checker_caches_result(monkeypatch) -> None:
     assert len(calls) == 1
 
 
+def test_version_checker_rejects_local_update_urls(monkeypatch) -> None:
+    calls = []
+
+    def urlopen(request, timeout):
+        calls.append((request, timeout))
+        return FakeResponse({"tag_name": "v9.9.9"})
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    checker = VersionChecker(
+        current_version="0.3.3",
+        enabled=True,
+        url="http://127.0.0.1/latest",
+        interval_seconds=60,
+    )
+
+    status = checker.status()
+
+    assert status.latest_version is None
+    assert status.update_available is None
+    assert status.error == "update check URL must be public HTTPS"
+    assert calls == []
+
+
 def fake_urlopen(payload: dict[str, Any]):
     def urlopen(request, timeout):
         return FakeResponse(payload)

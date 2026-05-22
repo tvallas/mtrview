@@ -124,7 +124,8 @@ CPU use without bound.
 The dashboard footer shows the running mtrview version. By default the browser asks
 `/api/version` for update status, and the server checks the latest GitHub release with a six-hour
 cache. Set `MTRVIEW_UPDATE_CHECK_ENABLED=false` to disable outbound update checks, or set
-`MTRVIEW_UPDATE_CHECK_URL` to another compatible JSON endpoint that exposes `tag_name` or `name`.
+`MTRVIEW_UPDATE_CHECK_URL` to another compatible public HTTPS JSON endpoint that exposes `tag_name`
+or `name`.
 
 ## Development
 

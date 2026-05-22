@@ -204,6 +204,11 @@ def test_floorplan_matching_does_not_fallback_to_location_for_described_areas() 
     assert "measurements[reading.location] = measurement;" in js
 
 
+def test_dashboard_scripts_do_not_use_inner_html() -> None:
+    assert ".innerHTML" not in Path("mtrview/static/app.js").read_text()
+    assert ".innerHTML" not in Path("mtrview/static/floorplan-editor.js").read_text()
+
+
 def test_floorplan_mobile_and_fullscreen_hooks() -> None:
     html = create_app(Settings(mqtt_enabled=False)).state
     css = Path("mtrview/static/app.css").read_text()
