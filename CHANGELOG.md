@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.2 (2026-05-22)
+
+### Bug Fixes
+
+- **security**: Harden dashboard rendering and update checks
+  ([`d89ebcd`](https://github.com/tvallas/mtrview/commit/d89ebcd554176b7625914df1e8e1abbf697c643c))
+
+
 ## v0.6.1 (2026-05-19)
 
 ### Bug Fixes
