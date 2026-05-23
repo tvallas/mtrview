@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.6.3 (2026-05-23)
+
+### Bug Fixes
+
+- **deps**: Update vulnerable runtime packages
+  ([`bc580a8`](https://github.com/tvallas/mtrview/commit/bc580a83994e32f9198db5933c7549ae4cf3ee31))
+
+
 ## v0.6.2 (2026-05-22)
 
 ### Bug Fixes

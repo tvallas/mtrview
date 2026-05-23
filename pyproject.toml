@@ -1,6 +1,6 @@
 [project]
 name = "mtrview"
-version = "0.6.2"
+version = "0.6.3"
 description = "Human-friendly dashboard for mtr2mqtt summary topics"
 readme = "README.md"
 license = "MIT"
