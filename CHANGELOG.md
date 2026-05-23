@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.7.0 (2026-05-23)
+
+### Features
+
+- Show missing configured sensors
+  ([`11bcd41`](https://github.com/tvallas/mtrview/commit/11bcd4110368d14b5635966faa665803c17199a2))
+
+
 ## v0.6.3 (2026-05-23)
 
 ### Bug Fixes
