@@ -10,7 +10,10 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY mtrview ./mtrview
 
-RUN pip install --no-cache-dir --no-compile --root-user-action=ignore .
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir --no-compile --root-user-action=ignore .
 
 EXPOSE 8000
 
