@@ -48,6 +48,8 @@ Settings are read from environment variables:
 | `MTRVIEW_MQTT_MAX_RECEIVERS` | `128` |
 | `MTRVIEW_MQTT_MAX_TRANSMITTERS_PER_SUMMARY` | `1000` |
 | `MTRVIEW_MQTT_MAX_FIELD_LENGTH` | `512` |
+| `MTRVIEW_SENSOR_METADATA` | `metadata.yml` |
+| `MTRVIEW_SHOW_MISSING_CONFIGURED_SENSORS` | `true` |
 | `MTRVIEW_HTTP_HOST` | `0.0.0.0` |
 | `MTRVIEW_HTTP_PORT` | `8000` |
 | `MTRVIEW_REFRESH_INTERVAL_SECONDS` | `20` |
@@ -103,6 +105,26 @@ filters, card, compact table, and floorplan views, and a priority section for no
 Transmitter battery state is shown in the card, table, and detail views when present. Battery
 labels are derived from voltage: `full` at 3.1 V or higher, `good` at 2.9-3.0 V, `medium` at
 2.7-2.8 V, `low` at 2.6 V, and `critical` at 2.5 V or lower.
+
+When `MTRVIEW_SHOW_MISSING_CONFIGURED_SENSORS` is enabled, mtrview also reads configured sensors
+from `MTRVIEW_SENSOR_METADATA`. This can point at the same `metadata.yml` file used by mtr2mqtt, so
+sensor names and locations do not need to be duplicated. Expected sensors that have not sent MQTT
+data are shown in the dashboard cards, table, counts, filters, and priority section with `missing`
+status. The metadata file may be either the mtr2mqtt top-level list format or a mapping with a
+`sensors` list:
+
+```yaml
+- id: 15006
+  location: Kids room
+  zone: Indoor
+  quantity: Temperature
+  description: Ambient air
+  unit: °C
+```
+
+`id` is the mtr2mqtt transmitter id. `transmitter_id` is also accepted for mtrview-specific files.
+When `receiver` is omitted, mtrview matches the metadata entry by transmitter id across all
+receivers. When `receiver` is present, mtrview matches by receiver and transmitter id.
 
 The floorplan view uses an SVG layout plus a YAML mapping of areas to sensor identities such as
 `Room A::Ambient air::Temperature`. mtrview falls back to a bundled generic sample layout when

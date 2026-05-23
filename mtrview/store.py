@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from mtrview.config import Settings
+from mtrview.metadata import configured_sensor_readings
 from mtrview.models import ReadingView
 from mtrview.normalization import normalize_summary
 
@@ -89,6 +90,11 @@ class SummaryStore:
         readings: list[ReadingView] = []
         for receiver, payload in snapshots:
             readings.extend(normalize_summary(receiver, payload, self._settings, now=now))
+        if self._settings.show_missing_configured_sensors:
+            readings = _with_missing_configured_sensors(
+                readings,
+                configured_sensor_readings(self._settings.sensor_metadata_path),
+            )
         return sorted(readings, key=lambda item: item.sort_key)
 
     def snapshot(self) -> dict[str, object]:
@@ -121,6 +127,29 @@ def _counts(readings: list[ReadingView], receiver_count: int) -> dict[str, int]:
         "offline": sum(1 for reading in readings if reading.status != "online"),
         "receivers": receiver_count,
     }
+
+
+def _with_missing_configured_sensors(
+    readings: list[ReadingView], configured_readings: list[ReadingView]
+) -> list[ReadingView]:
+    seen = {(reading.receiver, reading.transmitter_id) for reading in readings}
+    seen_transmitters = {reading.transmitter_id for reading in readings}
+    missing = [
+        reading
+        for reading in configured_readings
+        if not _has_seen_configured_sensor(reading, seen, seen_transmitters)
+    ]
+    return [*readings, *missing]
+
+
+def _has_seen_configured_sensor(
+    reading: ReadingView,
+    seen: set[tuple[str, str]],
+    seen_transmitters: set[str],
+) -> bool:
+    if reading.receiver == "configured":
+        return reading.transmitter_id in seen_transmitters
+    return (reading.receiver, reading.transmitter_id) in seen
 
 
 def _merge_summary(previous: dict[str, Any] | None, incoming: dict[str, Any]) -> dict[str, Any]:
