@@ -57,6 +57,180 @@ def test_api_summary_shape() -> None:
     assert data["readings"][0]["battery"] == 2.6
 
 
+def test_settings_reads_sensor_metadata_env_names(monkeypatch) -> None:
+    monkeypatch.setenv("MTRVIEW_SENSOR_METADATA", "/tmp/mtrview-sensors.yml")
+    monkeypatch.setenv("MTRVIEW_SHOW_MISSING_CONFIGURED_SENSORS", "false")
+
+    settings = Settings.from_env()
+
+    assert settings.sensor_metadata_path == "/tmp/mtrview-sensors.yml"
+    assert settings.show_missing_configured_sensors is False
+
+
+def test_api_summary_includes_missing_configured_sensors(tmp_path: Path) -> None:
+    metadata_path = tmp_path / "sensors.yml"
+    metadata_path.write_text(
+        """
+        sensors:
+          - receiver: A1
+            transmitter_id: "15006"
+            location: Kids room
+            zone: Indoor
+            quantity: Temperature
+            description: Ambient air
+            unit: °C
+        """,
+        encoding="utf-8",
+    )
+    app = create_app(Settings(mqtt_enabled=False, sensor_metadata_path=str(metadata_path)))
+
+    with TestClient(app) as client:
+        response = client.get("/api/summary")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["counts"] == {"total": 1, "online": 0, "offline": 1, "receivers": 1}
+    assert data["receivers"] == ["A1"]
+    assert data["zones"] == ["Indoor"]
+    assert data["readings"][0] == {
+        "receiver": "A1",
+        "transmitter_id": "15006",
+        "display_name": "Kids room Temperature",
+        "location": "Kids room",
+        "zone": "Indoor",
+        "quantity": "Temperature",
+        "description": "Ambient air",
+        "value": None,
+        "unit": "°C",
+        "measured_at": None,
+        "updated_at": None,
+        "status": "missing",
+        "status_code": None,
+        "battery": None,
+        "age_seconds": None,
+        "problem": True,
+        "status_label": "missing",
+        "sort_key": "0|indoor|kids room|temperature|15006",
+    }
+
+
+def test_api_summary_does_not_duplicate_configured_sensor_with_live_reading(tmp_path: Path) -> None:
+    metadata_path = tmp_path / "sensors.yml"
+    metadata_path.write_text(
+        """
+        sensors:
+          - receiver: A1
+            transmitter_id: "15006"
+            location: Kids room
+            zone: Indoor
+            quantity: Temperature
+        """,
+        encoding="utf-8",
+    )
+    app = create_app(Settings(mqtt_enabled=False, sensor_metadata_path=str(metadata_path)))
+    app.state.store.update_from_json(
+        "A1",
+        """
+        {
+          "receiver": "A1",
+          "transmitters": {
+            "15006": {
+              "location": "Kids room",
+              "quantity": "Temperature",
+              "measured_at": "2026-04-26T12:03:39Z",
+              "status": "online",
+              "unit": "°C",
+              "value": 22.3,
+              "zone": "Indoor"
+            }
+          }
+        }
+        """,
+    )
+
+    with TestClient(app) as client:
+        response = client.get("/api/summary")
+
+    assert response.status_code == 200
+    readings = response.json()["readings"]
+    assert len(readings) == 1
+    assert readings[0]["status"] == "online"
+    assert readings[0]["value"] == 22.3
+
+
+def test_api_summary_matches_mtr2mqtt_metadata_by_id_without_receiver(tmp_path: Path) -> None:
+    metadata_path = tmp_path / "metadata.yml"
+    metadata_path.write_text(
+        """---
+- id: 15006
+  location: Kids room
+  zone: Indoor
+  quantity: Temperature
+  description: Ambient air
+  unit: °C
+""",
+        encoding="utf-8",
+    )
+    app = create_app(Settings(mqtt_enabled=False, sensor_metadata_path=str(metadata_path)))
+    app.state.store.update_from_json(
+        "A1",
+        """
+        {
+          "receiver": "A1",
+          "transmitters": {
+            "15006": {
+              "location": "Kids room",
+              "description": "Ambient air",
+              "quantity": "Temperature",
+              "measured_at": "2026-04-26T12:03:39Z",
+              "status": "online",
+              "unit": "°C",
+              "value": 22.3,
+              "zone": "Indoor"
+            }
+          }
+        }
+        """,
+    )
+
+    with TestClient(app) as client:
+        response = client.get("/api/summary")
+
+    assert response.status_code == 200
+    readings = response.json()["readings"]
+    assert len(readings) == 1
+    assert readings[0]["receiver"] == "A1"
+    assert readings[0]["transmitter_id"] == "15006"
+    assert readings[0]["status"] == "online"
+
+
+def test_api_summary_can_disable_missing_configured_sensors(tmp_path: Path) -> None:
+    metadata_path = tmp_path / "sensors.yml"
+    metadata_path.write_text(
+        """
+        sensors:
+          - receiver: A1
+            transmitter_id: "15006"
+            location: Kids room
+            quantity: Temperature
+        """,
+        encoding="utf-8",
+    )
+    app = create_app(
+        Settings(
+            mqtt_enabled=False,
+            sensor_metadata_path=str(metadata_path),
+            show_missing_configured_sensors=False,
+        )
+    )
+
+    with TestClient(app) as client:
+        response = client.get("/api/summary")
+
+    assert response.status_code == 200
+    assert response.json()["readings"] == []
+
+
 def test_malformed_payload_does_not_replace_existing_state() -> None:
     app = create_app(Settings(mqtt_enabled=False))
     app.state.store.update_from_json(

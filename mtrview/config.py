@@ -46,6 +46,8 @@ class Settings:
     mqtt_max_receivers: int = 128
     mqtt_max_transmitters_per_summary: int = 1_000
     mqtt_max_field_length: int = 512
+    sensor_metadata_path: str = "metadata.yml"
+    show_missing_configured_sensors: bool = True
     update_check_enabled: bool = True
     update_check_url: str = "https://api.github.com/repos/tvallas/mtrview/releases/latest"
     update_check_interval_seconds: int = 21600
@@ -88,6 +90,11 @@ class Settings:
             mqtt_max_field_length=_get_int(
                 "MTRVIEW_MQTT_MAX_FIELD_LENGTH",
                 cls.mqtt_max_field_length,
+            ),
+            sensor_metadata_path=os.getenv("MTRVIEW_SENSOR_METADATA", cls.sensor_metadata_path),
+            show_missing_configured_sensors=_get_bool(
+                "MTRVIEW_SHOW_MISSING_CONFIGURED_SENSORS",
+                cls.show_missing_configured_sensors,
             ),
             update_check_enabled=_get_bool(
                 "MTRVIEW_UPDATE_CHECK_ENABLED",
