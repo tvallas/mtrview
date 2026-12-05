@@ -2,6 +2,37 @@
 
 <!-- version list -->
 
+## v0.7.1 (2026-12-05)
+
+### Bug Fixes
+
+- **deps**: Bump anyio from 4.13.0 to 4.14.2
+  ([`e75fc72`](https://github.com/tvallas/mtrview/commit/e75fc72e3d56513653dcb7f52558d037541aaa79))
+
+- **deps**: Bump certifi from 2026.4.22 to 2026.10.18
+  ([`65f8dfc`](https://github.com/tvallas/mtrview/commit/65f8dfcc295c1cc43573b6ed7422a9690190b481))
+
+- **deps**: Bump gitpython from 3.1.50 to 3.2.1
+  ([`66d0dc0`](https://github.com/tvallas/mtrview/commit/66d0dc062e31b9140f5f6bd8b20ce830bad910ba))
+
+- **deps**: Bump starlette from 1.0.0 to 1.3.1
+  ([`e3fd10b`](https://github.com/tvallas/mtrview/commit/e3fd10b34743836630839c8992e0122834033911))
+
+- **deps**: Bump the python-minor-patch group across 1 directory with 5 updates
+  ([`e049d69`](https://github.com/tvallas/mtrview/commit/e049d69b60121ebaace48c7cf53cde72b8d6b00a))
+
+- **deps**: Bump urllib3 from 2.7.0 to 2.8.0
+  ([`b57acde`](https://github.com/tvallas/mtrview/commit/b57acde9145374e9ba8a94367c98f5f23e03d0ec))
+
+### Chores
+
+- **deps**: Bump actions/checkout from 6 to 7
+  ([`1fd1c4e`](https://github.com/tvallas/mtrview/commit/1fd1c4e00e4de50acc0d43c5b423eba5747ce229))
+
+- **deps**: Bump python-semantic-release/python-semantic-release
+  ([`86548ea`](https://github.com/tvallas/mtrview/commit/86548ea489a98fd1fef55eb9e142d43459e983c7))
+
+
 ## v0.7.0 (2026-05-23)
 
 ### Features
