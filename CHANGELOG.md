@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v0.7.2 (2026-12-09)
+
+### Bug Fixes
+
+- **deps**: Bump python
+  ([`e9d873c`](https://github.com/tvallas/mtrview/commit/e9d873c0e4ea714184bfd5bdde94dd9b0914e3ed))
+
+- **deps**: Bump the python-minor-patch group with 8 updates
+  ([`e2175d5`](https://github.com/tvallas/mtrview/commit/e2175d58badd7e4cb3aa4f25a82b5b62c76d2c49))
+
+### Chores
+
+- **deps**: Bump actions/setup-python from 6 to 7
+  ([`291d058`](https://github.com/tvallas/mtrview/commit/291d058763293f7a3d5940e47f48e7ea813c3389))
+
+- **deps**: Bump python-semantic-release/python-semantic-release
+  ([`3e3eb61`](https://github.com/tvallas/mtrview/commit/3e3eb61cf0611888c90c1a23b3c1f5f2bf63b6c2))
+
+
 ## v0.7.1 (2026-12-05)
 
 ### Bug Fixes
