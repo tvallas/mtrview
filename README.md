@@ -97,6 +97,11 @@ Published Docker images support `linux/amd64`, `linux/arm64`, `linux/arm/v7`, an
 optional native performance extras so old Raspberry Pi targets can install dependencies without a
 compiler and the runtime image stays small.
 
+After installing the application, the image removes `pip` and its bundled `ensurepip` installer
+to avoid shipping unused packaging tools and their vendored dependencies, including the
+setuptools copy reported as CVE-2025-47273. To change dependencies, rebuild the image instead of
+installing packages inside a running container.
+
 ## Dashboard
 
 The UI is server-rendered first, with a small vanilla JavaScript refresh loop that fetches
