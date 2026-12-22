@@ -13,7 +13,9 @@ COPY mtrview ./mtrview
 RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir --no-compile --root-user-action=ignore .
+    && pip install --no-cache-dir --no-compile --root-user-action=ignore . \
+    && python -m pip uninstall --yes --root-user-action=ignore pip \
+    && python -c "import shutil, sysconfig; shutil.rmtree(sysconfig.get_path('stdlib') + '/ensurepip')"
 
 EXPOSE 8000
 
