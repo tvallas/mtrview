@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.7.3 (2026-12-22)
+
+### Bug Fixes
+
+- **docker**: Remove vulnerable bundled packaging tools
+  ([`cb2d92c`](https://github.com/tvallas/mtrview/commit/cb2d92c1acdea74d2ef23113e0431a8cf7741e23))
+
+
 ## v0.7.2 (2026-12-09)
 
 ### Bug Fixes
